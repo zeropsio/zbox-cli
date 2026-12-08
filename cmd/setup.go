@@ -45,6 +45,7 @@ var (
 	flagSetupDisk      int
 	flagSetupCpuMode   string
 	flagSetupNoSubdom  bool
+	flagSetupFresh     bool
 	setupPingTimeout   = 5 * time.Minute
 )
 
@@ -53,6 +54,8 @@ var setupCmd = &cobra.Command{
 	Short: "Create a workspace, in a new Zerops project or in an existing one",
 	Long: `Creates the workspace service --name (in a new project --project, or in the one --project-id names), waits for it and stores it here.
 A new project goes to the first organisation that allows creating projects, or to the one --organization names (id or name).
+A new project with the default --name and size and with subdomain access takes a prepared workspace when Zerops has one ready, which saves the wait
+for the VM; --fresh creates the project and the workspace from scratch.
 The orchestrator is reached through Zerops with an access minted from the Zerops login, no key is stored. Then, in this order: every --build is
 uploaded and built into a base, every --base is pulled, and every --template is warmed on the base it names. Without --build and --base the
 default sandbox image is pulled. Subdomain access is on unless --no-subdomain: it gives the sandbox ports their public URLs.`,
@@ -332,14 +335,15 @@ func newWorkspace(ctx context.Context, c *config.Config, zc *zerops.Client, scre
 		if err != nil {
 			return nil, usageError{err}
 		}
-		yaml, err := zerops.RenderImport(zerops.ImportParams{ProjectName: flagSetupProject, Hostname: flagSetupName, Cpu: flagSetupCpu, Ram: flagSetupRam, Disk: flagSetupDisk, CpuMode: mode, NoSubdomain: flagSetupNoSubdom})
+		params := zerops.ImportParams{ProjectName: flagSetupProject, Hostname: flagSetupName, Cpu: flagSetupCpu, Ram: flagSetupRam, Disk: flagSetupDisk, CpuMode: mode, NoSubdomain: flagSetupNoSubdom}
+		yaml, err := zerops.RenderImport(params)
 		if err != nil {
 			return nil, err
 		}
 		note("Creating project %s with the workspace %s in %s.", flagSetupProject, flagSetupName, org.Name)
 		screen.Start()
 		screen.Step("Creating the project")
-		res, err = zc.ImportProject(ctx, org.Id, yaml)
+		res, err = zc.ImportProject(ctx, org.Id, yaml, takesPrepared(params))
 		if err != nil {
 			return nil, err
 		}
@@ -386,6 +390,12 @@ func newWorkspace(ctx context.Context, c *config.Config, zc *zerops.Client, scre
 		}
 	}
 	return ws, nil
+}
+
+// takesPrepared says whether the import of a new project may take a prepared one instead: not with --fresh, and only for the workspace a prepared project holds,
+// the default hostname with the platform's default size and subdomain access. A workspace of any other shape would be created next to the prepared one.
+func takesPrepared(p zerops.ImportParams) bool {
+	return !flagSetupFresh && p.Hostname == defaultHostname && !p.Sized() && !p.NoSubdomain
 }
 
 // waitForAccess mints the first access of a new workspace, waiting out the moment between the import's processes and the container turning ACTIVE.
@@ -743,6 +753,7 @@ func init() {
 	setupCmd.Flags().StringVar(&flagSetupProject, "project", "zbox-"+time.Now().Format("20060102150405"), "name of the Zerops project to create, zbox-<timestamp> by default, ignored when --project-id names an existing one")
 	setupCmd.Flags().StringVar(&flagSetupProjectId, "project-id", "", "create the workspace in this existing project instead of creating a new one")
 	setupCmd.Flags().StringVar(&flagSetupOrg, "organization", "", "id or name of the organisation the new project is created in, the first one that allows it by default; not with --project-id")
+	setupCmd.Flags().BoolVar(&flagSetupFresh, "fresh", false, "create the project and the workspace from scratch instead of taking a prepared workspace; one is taken, when ready, for a new project with the default --name, size and subdomain access")
 	setupCmd.Flags().StringArrayVar(&flagSetupBuilds, "build", nil, "Dockerfile context built into a base on the new workspace, as [name=]<directory or .tar, .tar.gz, .zip>; repeatable, named after the directory or archive by default")
 	setupCmd.Flags().BoolVarP(&flagBuildVerbose, "verbose", "v", false, "list every member each --build packs and every file or tree it leaves out")
 	setupCmd.Flags().StringArrayVar(&flagSetupBases, "base", nil, "image pulled as a base, as [name=]<image ref or tarball URL>; repeatable, the default sandbox image when neither --base nor --build is given")

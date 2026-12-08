@@ -420,12 +420,21 @@ type ImportResult struct {
 	Processes   []string
 }
 
-func (c *Client) ImportProject(ctx context.Context, clientId, yaml string) (ImportResult, error) {
+// PreparedProjects names the stock of prepared projects on Zerops, each with one running workspace: the hostname zbox, the platform's default size, subdomain access on.
+const PreparedProjects = "zbox"
+
+// ImportProject creates the project of the YAML with its services. With prepared, Zerops hands over a project of PreparedProjects under the name of the YAML when one is ready,
+// and a service of the YAML whose hostname the project already has is updated rather than created. With none ready the project is created all the same.
+func (c *Client) ImportProject(ctx context.Context, clientId, yaml string, prepared bool) (ImportResult, error) {
 	cid, err := uuid.NewClientIdFromString(clientId)
 	if err != nil {
 		return ImportResult{}, err
 	}
-	resp, err := c.sdk.PostClientProjectImport(ctx, path.ClientId{Id: cid}, body.ProjectImport{Yaml: types.NewText(yaml), RecipeSource: types.NewTextNull(RecipeSource)})
+	in := body.ProjectImport{Yaml: types.NewText(yaml), RecipeSource: types.NewTextNull(RecipeSource)}
+	if prepared {
+		in.ClaimPool = types.NewStringNull(PreparedProjects)
+	}
+	resp, err := c.sdk.PostClientProjectImport(ctx, path.ClientId{Id: cid}, in)
 	if err != nil {
 		return ImportResult{}, err
 	}

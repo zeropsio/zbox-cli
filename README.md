@@ -41,6 +41,7 @@ zbox login                    # confirm a code in the Zerops GUI, or: zbox login
 zbox setup                    # creates a Zerops project (zbox-<timestamp>, --project names it) with the workspace and pulls the default base
 zbox setup --project-id <id>  # adds a workspace to an existing project instead (--name sets the service hostname, zbox by default)
 zbox setup --organization <id|name>  # the new project goes to this organisation, the first one that allows it by default
+zbox setup --fresh            # creates the project and the workspace from scratch; a new project with the default --name, size and subdomain access takes a prepared workspace when one is ready
 zbox setup --base hello=ubuntu:26.04 --template dev=2:4g@hello  # pulls a base named hello and builds a warm template dev on it (2 cpus, 4 GiB); none are built by default
 zbox setup --cpu 4 --ram 8 --disk 50  # pins the size of the workspace VM, the platform's defaults for the type otherwise (2 cpus, 4 GiB, 10 GiB); shared cores unless --cpu-mode dedicated
 zbox setup --warmup dev='claude --version'  # the dev template runs this before its memory is captured, so claude is resident in every spawn

@@ -239,7 +239,7 @@ var lineageGetCmd = &cobra.Command{
 	},
 }
 
-// Hidden for the beta: the feature has nothing working behind it yet.
+// Hidden: the feature has nothing working behind it yet.
 var lineageSetCmd = &cobra.Command{
 	Use:    "set <id> --export on|off",
 	Short:  "Turn lineage export on or off",

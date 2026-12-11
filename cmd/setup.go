@@ -507,8 +507,6 @@ var statusCmd = &cobra.Command{
 	Args:  cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		ctx := cmd.Context()
-		// The one place the beta is said at run time, a hint, not on every command.
-		note("%s.", betaNotice)
 		c, err := loadSelected()
 		if err != nil {
 			return err

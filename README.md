@@ -1,7 +1,5 @@
 # zbox CLI
 
-**Beta.** zbox and Zerops Box are in beta: behaviour, commands, flags and the API can change without notice.
-
 Agent sandboxes on Zerops. The CLI creates a Zerops Box workspace in your Zerops account and manages the sandboxes inside it. One Zerops service is one workspace, a VM that runs every sandbox as a Firecracker guest.
 
 ## Install
